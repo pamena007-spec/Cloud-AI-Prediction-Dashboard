@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign In · Cloud AI Prediction Dashboard</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+<div id="page-loader" class="page-loader"><span class="spinner spinner-dark"></span></div>
+
+<div class="auth-shell">
+  <div class="auth-visual">
+    <canvas id="meshCanvas"></canvas>
+    <div class="brand"><span class="brand-dot"></span> Cloud AI Dashboard</div>
+    <div class="pitch">
+      <h1>Your predictions, backed by the cloud.</h1>
+      <p>Sign in to upload datasets, run AI predictions, and review your full prediction history — synced live from Firestore.</p>
+      <div class="pitch-stats">
+        <div><strong>ML</strong><span>RANDOM FOREST MODEL</span></div>
+        <div><strong>🔒</strong><span>FIREBASE AUTH</span></div>
+        <div><strong>⚡</strong><span>REAL-TIME SYNC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-panel">
+    <div class="auth-card">
+      <span class="eyebrow">Welcome back</span>
+      <h2>Sign in to your account</h2>
+      <p class="sub">Enter your credentials to access the dashboard.</p>
+
+      <form id="login-form" novalidate>
+        <div class="field" id="field-email">
+          <label for="email">Email address</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" />
+          <span class="field-error"></span>
+        </div>
+        <div class="field" id="field-password">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" />
+          <span class="field-error"></span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div class="switch-link">Don't have an account? <a href="register.html">Create one</a></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../firebase/firebaseConfig.js"></script>
+<script src="js/validation.js"></script>
+<script type="module" src="js/auth.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // Same signature neural-mesh visual as the landing page, reused here.
+  const canvas = document.getElementById("meshCanvas");
+  const ctx = canvas.getContext("2d");
+  function resize() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+  resize();
+  window.addEventListener("resize", resize);
+  const nodes = Array.from({ length: 26 }, () => ({
+    x: Math.random(), y: Math.random(),
+    vx: (Math.random() - 0.5) * 0.0009, vy: (Math.random() - 0.5) * 0.0009,
+  }));
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const pts = nodes.map(n => ({ x: n.x * canvas.width, y: n.y * canvas.height }));
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, dist = Math.sqrt(dx*dx+dy*dy);
+      if (dist < 130) { ctx.strokeStyle = `rgba(138,63,252,${0.16*(1-dist/130)})`; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); }
+    }
+    pts.forEach((p,i) => { ctx.fillStyle = i%3===0 ? "#3457FF" : "#8A3FFC"; ctx.beginPath(); ctx.arc(p.x,p.y,2,0,Math.PI*2); ctx.fill(); });
+    if (!reduceMotion) { nodes.forEach(n => { n.x+=n.vx; n.y+=n.vy; if(n.x<0||n.x>1) n.vx*=-1; if(n.y<0||n.y>1) n.vy*=-1; }); requestAnimationFrame(frame); }
+  }
+  frame();
+</script>
+</body>
+</html>

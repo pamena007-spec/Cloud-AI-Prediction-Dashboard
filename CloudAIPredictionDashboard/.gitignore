@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Firebase secrets — NEVER commit these
+backend/serviceAccountKey.json
+firebase/serviceAccountKey.json
+*.env
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+
+# Logs
+*.log
+
+# Node (if any tooling is added later)
+node_modules/

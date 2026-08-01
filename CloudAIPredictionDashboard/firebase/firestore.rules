@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Security rules for the Cloud AI Prediction Dashboard.
+// - Every signed-in user can read/write only their OWN user profile doc.
+// - Every signed-in user can read/write only predictions where
+//   predictions/{id}.userId == their own uid.
+// - All access requires authentication; nothing is public.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    match /predictions/{predictionId} {
+      allow read, delete: if request.auth != null
+                            && resource.data.userId == request.auth.uid;
+
+      allow create: if request.auth != null
+                     && request.resource.data.userId == request.auth.uid;
+
+      allow update: if false; // predictions are immutable once created
+    }
+  }
+}

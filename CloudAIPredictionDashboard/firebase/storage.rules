@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Security rules for Firebase Storage.
+// Each signed-in user may only read/write files under their own folder:
+//   datasets/{uid}/<filename>.csv
+// Max file size 10 MB, CSV files only.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /datasets/{userId}/{fileName} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+
+      allow write: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.size < 10 * 1024 * 1024
+                    && request.resource.contentType.matches('text/csv|application/vnd.ms-excel');
+    }
+  }
+}

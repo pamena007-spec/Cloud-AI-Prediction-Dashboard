@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prediction History · Cloud AI Prediction Dashboard</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/dashboard.css" />
+<link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+<div id="page-loader" class="page-loader"><span class="spinner spinner-dark"></span></div>
+<div class="sidebar-backdrop"></div>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">AI</span> Cloud AI</div>
+    <nav>
+      <div class="nav-group-label">Main</div>
+      <a class="nav-item" data-page="dashboard.html" href="dashboard.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item" data-page="upload.html" href="upload.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        Upload Dataset
+      </a>
+      <a class="nav-item" data-page="prediction.html" href="prediction.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a5 5 0 0 1 5 5c0 1.6-.7 2.4-1.4 3.2-.6.6-1.1 1.2-1.1 2.3v.5H9.5v-.5c0-1.1-.5-1.7-1.1-2.3C7.7 9.4 7 8.6 7 7a5 5 0 0 1 5-5Z"/><path d="M9.5 16.5h5M10 20h4"/></svg>
+        AI Prediction
+      </a>
+      <a class="nav-item" data-page="history.html" href="history.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>
+        Prediction History
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar" data-user-avatar>--</div>
+        <div>
+          <div data-user-name style="font-weight:600;">Loading…</div>
+          <div data-user-email style="font-size:.72rem; color:rgba(255,255,255,0.5);"></div>
+        </div>
+      </div>
+      <button class="logout-btn" data-action="logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="mobile-menu-btn icon-btn" aria-label="Open menu" style="display:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div>
+        <h1>Prediction History</h1>
+        <div class="topbar-sub">Live-synced from Firestore <span class="status-dot" style="margin-left:6px;"></span></div>
+      </div>
+      <div class="topbar-actions">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="searchInput" placeholder="Search by filename or result…" />
+        </div>
+        <button class="theme-toggle" aria-label="Toggle dark mode"></button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="card">
+        <div class="section-title">
+          <h3>All Predictions</h3>
+          <span class="cell-muted" id="resultCount"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Dataset</th><th>Model</th><th>Prediction</th><th>Confidence</th><th>Rows</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="7" class="cell-muted">Loading prediction history…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module" src="../firebase/firebaseConfig.js"></script>
+<script src="js/validation.js"></script>
+<script type="module" src="js/auth.js"></script>
+<script src="js/app.js"></script>
+<script type="module" src="js/prediction.js"></script>
+<script>
+  let allPredictions = [];
+
+  function badge(pred) {
+    return pred === "Churn"
+      ? '<span class="badge badge-churn">Churn</span>'
+      : '<span class="badge badge-retained">Retained</span>';
+  }
+
+  function renderTable(items) {
+    const tbody = document.getElementById("historyBody");
+    document.getElementById("resultCount").textContent = `${items.length} record${items.length === 1 ? "" : "s"}`;
+
+    if (!items.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        <p>No predictions found. <a href="prediction.html">Run your first prediction</a>.</p>
+      </div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = items.map(r => `
+      <tr>
+        <td data-label="Dataset" class="cell-file">${r.filename}</td>
+        <td data-label="Model" class="cell-muted">${r.model}</td>
+        <td data-label="Prediction">${badge(r.prediction)}</td>
+        <td data-label="Confidence">${r.confidence}%</td>
+        <td data-label="Rows" class="cell-muted">${r.rows_processed}</td>
+        <td data-label="Date" class="cell-muted">${new Date(r.createdAt).toLocaleString()}</td>
+        <td data-label="Actions">
+          <div class="row-actions">
+            <button title="Download report" onclick="window.CloudAIPrediction.downloadPredictionReport('${r.id}', '${(r.filename || 'report').replace(/\.csv$/i,'')}')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 12-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </button>
+            <button class="danger" title="Delete record" onclick="handleDelete('${r.id}')">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`).join("");
+  }
+
+  async function handleDelete(id) {
+    if (!confirm("Delete this prediction record? This cannot be undone.")) return;
+    try {
+      await window.CloudAIPrediction.deletePredictionRecord(id);
+      window.showToast("Prediction deleted.", "success");
+      // The realtime listener will refresh the table automatically.
+    } catch (err) {
+      window.showToast("Delete failed: " + err.message, "error");
+    }
+  }
+  window.handleDelete = handleDelete;
+
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    const term = e.target.value.toLowerCase().trim();
+    const filtered = term
+      ? allPredictions.filter(r =>
+          (r.filename || "").toLowerCase().includes(term) ||
+          (r.prediction || "").toLowerCase().includes(term) ||
+          (r.model || "").toLowerCase().includes(term))
+      : allPredictions;
+    renderTable(filtered);
+  });
+
+  document.addEventListener("cloudai:auth-ready", (e) => {
+    if (!e.detail.user) return;
+    window.CloudAIPrediction.listenPredictionsRealtime((items) => {
+      allPredictions = items;
+      const term = document.getElementById("searchInput").value.toLowerCase().trim();
+      renderTable(term ? allPredictions.filter(r =>
+        (r.filename || "").toLowerCase().includes(term) ||
+        (r.prediction || "").toLowerCase().includes(term)) : allPredictions);
+    });
+  });
+</script>
+</body>
+</html>

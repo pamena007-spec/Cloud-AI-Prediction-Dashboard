@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Create Account · Cloud AI Prediction Dashboard</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+<div id="page-loader" class="page-loader"><span class="spinner spinner-dark"></span></div>
+
+<div class="auth-shell">
+  <div class="auth-visual">
+    <canvas id="meshCanvas"></canvas>
+    <div class="brand"><span class="brand-dot"></span> Cloud AI Dashboard</div>
+    <div class="pitch">
+      <h1>Start predicting in minutes.</h1>
+      <p>Create a free account to upload your first dataset and get an AI-generated prediction, saved securely to your own cloud history.</p>
+      <div class="pitch-stats">
+        <div><strong>1</strong><span>UPLOAD A CSV</span></div>
+        <div><strong>2</strong><span>RUN THE MODEL</span></div>
+        <div><strong>3</strong><span>REVIEW RESULTS</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-panel">
+    <div class="auth-card">
+      <span class="eyebrow">Get started</span>
+      <h2>Create your account</h2>
+      <p class="sub">It only takes a minute.</p>
+
+      <form id="register-form" novalidate>
+        <div class="field" id="field-name">
+          <label for="name">Full name</label>
+          <input type="text" id="name" name="name" placeholder="Jane Doe" autocomplete="name" />
+          <span class="field-error"></span>
+        </div>
+        <div class="field" id="field-email">
+          <label for="email">Email address</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" />
+          <span class="field-error"></span>
+        </div>
+        <div class="field" id="field-password">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="At least 6 characters" autocomplete="new-password" />
+          <span class="field-error"></span>
+        </div>
+        <div class="field" id="field-confirmPassword">
+          <label for="confirmPassword">Confirm password</label>
+          <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Repeat your password" autocomplete="new-password" />
+          <span class="field-error"></span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+
+      <div class="switch-link">Already have an account? <a href="login.html">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../firebase/firebaseConfig.js"></script>
+<script src="js/validation.js"></script>
+<script type="module" src="js/auth.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const canvas = document.getElementById("meshCanvas");
+  const ctx = canvas.getContext("2d");
+  function resize() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+  resize();
+  window.addEventListener("resize", resize);
+  const nodes = Array.from({ length: 26 }, () => ({
+    x: Math.random(), y: Math.random(),
+    vx: (Math.random() - 0.5) * 0.0009, vy: (Math.random() - 0.5) * 0.0009,
+  }));
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const pts = nodes.map(n => ({ x: n.x * canvas.width, y: n.y * canvas.height }));
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, dist = Math.sqrt(dx*dx+dy*dy);
+      if (dist < 130) { ctx.strokeStyle = `rgba(138,63,252,${0.16*(1-dist/130)})`; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); }
+    }
+    pts.forEach((p,i) => { ctx.fillStyle = i%3===0 ? "#3457FF" : "#8A3FFC"; ctx.beginPath(); ctx.arc(p.x,p.y,2,0,Math.PI*2); ctx.fill(); });
+    if (!reduceMotion) { nodes.forEach(n => { n.x+=n.vx; n.y+=n.vy; if(n.x<0||n.x>1) n.vx*=-1; if(n.y<0||n.y>1) n.vy*=-1; }); requestAnimationFrame(frame); }
+  }
+  frame();
+</script>
+</body>
+</html>
